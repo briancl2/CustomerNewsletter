@@ -1,0 +1,50 @@
+[
+  {
+    "title": "Third-party coding agents on GitHub",
+    "date": "2026-02-04",
+    "url": "https://github.blog/changelog/2026-02-04-claude-and-codex-are-now-available-in-public-preview-on-github/",
+    "evidence": "GitHub announced public preview of Anthropic Claude and OpenAI Codex as coding agents for the announced eligible account tiers. The announcement covers GitHub.com, GitHub Mobile and VS Code. Enterprise customers need to enable partner agents in enterprise and organization settings. This describes the February launch and does not establish present-day availability, limits or billing."
+  },
+  {
+    "title": "GitHub Agentic Workflows technical preview",
+    "date": "2026-02-13",
+    "url": "https://github.blog/changelog/2026-02-13-github-agentic-workflows-are-now-in-technical-preview/",
+    "evidence": "The February technical preview provides a CLI extension that compiles Markdown workflow descriptions into GitHub Actions. The announcement describes read-only defaults and preapproved outputs for writes. Issue triage and CI failure analysis are example uses. Review actual permissions and outputs before trialing a workflow."
+  },
+  {
+    "title": "Dependabot federation for private registries",
+    "date": "2026-02-03",
+    "url": "https://github.blog/changelog/2026-02-03-dependabot-now-supports-oidc-authentication/",
+    "evidence": "Dependabot added OIDC authentication for supported private registries, including AWS CodeArtifact and Azure DevOps Artifacts. An update job can obtain short-lived credentials from the cloud identity provider. Teams can evaluate the new authentication type for the registry they use."
+  },
+  {
+    "title": "CodeQL 2.24.1 and Maven registries",
+    "date": "2026-02-06",
+    "url": "https://github.blog/changelog/2026-02-06-codeql-2-24-1-improves-maven-private-registry-support-and-improves-query-accuracy/",
+    "evidence": "CodeQL 2.24.1 improves private Maven registry support and query accuracy and adds support for newer Kotlin. Maven-compatible private registries configured for organization Default Setup can also be configured as plugin repositories. The announcement distinguishes GitHub.com rollout from a future GitHub Enterprise Server release."
+  },
+  {
+    "title": "GPT-5.3-Codex in GitHub Copilot",
+    "date": "2026-02-09",
+    "url": "https://github.blog/changelog/2026-02-09-gpt-5-3-codex-is-now-generally-available-for-github-copilot/",
+    "evidence": "GitHub announced general availability with a gradual rollout in VS Code, GitHub Mobile, Copilot CLI and Copilot Coding Agent. Business and Enterprise administrators needed to enable the model policy. This describes a dated Copilot product release, not the model used to author the newsletter."
+  },
+  {
+    "title": "Agent Skills in JetBrains IDEs",
+    "date": "2026-02-13",
+    "url": "https://github.blog/changelog/2026-02-13-new-features-and-improvements-in-github-copilot-in-jetbrains-ides-2/",
+    "evidence": "Agent Skills entered public preview in JetBrains Agent mode. Business and Enterprise use requires the administrator's Editor preview features policy. The update separately discusses inline chat and settings improvements. Verify editor-specific policy before distributing shared skill guidance."
+  },
+  {
+    "title": "Pinned GitHub issue comments",
+    "date": "2026-02-05",
+    "url": "https://github.blog/changelog/2026-02-05-pinned-comments-on-github-issues/",
+    "evidence": "The issue comment menu now offers pinning a comment to the top of an issue. A maintainer can surface a decision or next step in a long issue discussion."
+  },
+  {
+    "title": "Dependabot configuration audit events",
+    "date": "2026-02-10",
+    "url": "https://github.blog/changelog/2026-02-10-track-additional-dependabot-configuration-changes-in-audit-logs/",
+    "evidence": "GitHub added two Dependabot settings change event types to organization and enterprise audit logs. Events record who made the change and when it happened. This is configuration history, not evidence a dependency update or remediation was completed."
+  }
+]

@@ -1,43 +1,19 @@
 # AGENTS.md
 
-> Primary AI instruction surface for briancl2-customer-newsletter (platform-agnostic).
-> Monthly GitHub customer newsletter pipeline: six core phases plus optional polish, video-enrichment, and editorial stages, driven by LLM skills, scoring, and intelligence mining.
+Use the public repository's scoped Codex entries in [README.md](README.md).
+The author owns the source window and confirms each admitted source is public.
+Keep generated drafts outside the checkout. Publication and distribution
+require separate authorization.
 
-## Operating Protocol
+Run focused deterministic tests first and `make check` for software changes.
+Stage the exact public changes and obtain independent Codex review before
+release. When migrating the review command, use an independently trusted
+reviewer on the frozen candidate. Keep unrelated work and published issues
+intact. Review and validation do not publish an edition.
 
-Every change follows this numbered workflow. No exceptions.
-
-1. **Hypothesize** — State a testable prediction with explicit PASS criteria (HIGR)
-2. **Score** — Define a scoring rubric with acceptance threshold
-3. **Plan** — Design the approach before building
-4. **Build** — Implement the change
-5. **Test** — Validate against PASS criteria using layered scoring (cheapest first)
-6. **Fix** — Iterate until all criteria pass
-7. **Review** — Run `make review` on ALL changes before committing. `--no-verify` is NEVER permitted.
-8. **Validate** — Run quality checks (scoring battery)
-9. **Document** — Update HYPOTHESES.md, LEARNINGS.md, and HANDOFF.md. For published changes, also record scope and validation in the PR description.
-10. **Clean up** — Delete old implementations (Deletion Discipline), archive stale artifacts
-11. **Report + Handoff** — Write HANDOFF.md for session continuity
-
-## Core Principles
-
-- **Deletion Discipline**: Replace directly. No `_v2` suffixes, no parallel code paths.
-- **LLM-First**: Agent-orchestrated workflows over deterministic scripts.
-- **Skills-First**: Check `.github/skills/` before implementing ad-hoc procedures.
-- **HIGR**: Every change is a testable hypothesis with PASS criteria.
-- **Trust Disk, Not Self-Reports**: Verify by reading files, not trusting agent claims.
-- **Layered Scoring (Cheapest First)**: Structural → Heuristic → Selection → Editorial.
-- **Feed-Forward Learnings**: Every finding becomes an L-number in LEARNINGS.md.
-- **Benchmark-Grounded**: Score against benchmark data, not intuition.
-
-## Agents (4)
-
-| # | Agent | Purpose |
-|---|---|---|
-| 1 | customer_newsletter | Pipeline orchestrator (phases 1A-5) |
-| 2 | editorial-analyst | Editorial intelligence mining + corrections |
-| 3 | skill-builder | Create and validate new skills |
-| 4 | upgrade-advisor | Produce recommendation bundles from repo findings |
+The historical role and prompt examples under `legacy/` document the earlier
+pipeline. Use them as history. For a new edition use the current authoring
+route and the relevant assembly and validation skills.
 
 ## Skills (18)
 

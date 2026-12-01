@@ -7,22 +7,21 @@ tmpdir="$(mktemp -d)"
 trap 'rm -rf "$tmpdir"' EXIT
 
 mkdir -p \
-  "$tmpdir/.github/agents" \
+  "$tmpdir/legacy/agents" \
   "$tmpdir/.github/skills/content-curation" \
-  "$tmpdir/.github/prompts" \
+  "$tmpdir/legacy/prompts" \
   "$tmpdir/tools"
 
-cp .github/agents/customer_newsletter.agent.md "$tmpdir/.github/agents/"
+cp legacy/agents/customer_newsletter.agent.md "$tmpdir/legacy/agents/"
 cp .github/skills/content-curation/SKILL.md "$tmpdir/.github/skills/content-curation/"
-cp .github/prompts/phase_3_content_curation.prompt.md "$tmpdir/.github/prompts/"
+cp legacy/prompts/phase_3_content_curation.prompt.md "$tmpdir/legacy/prompts/"
 cp tools/init_phase3_curated_sections.py "$tmpdir/tools/"
 cp tools/validate_phase3_curated.py "$tmpdir/tools/"
-cp tools/run_newsletter_orchestrated.sh "$tmpdir/tools/"
 cp tools/validate_phase3_instruction_contract.py "$tmpdir/tools/"
 
 python3 tools/validate_phase3_instruction_contract.py --root "$tmpdir" >/dev/null
 
-python3 - "$tmpdir/.github/prompts/phase_3_content_curation.prompt.md" <<'PY'
+python3 - "$tmpdir/legacy/prompts/phase_3_content_curation.prompt.md" <<'PY'
 from pathlib import Path
 import sys
 
@@ -45,7 +44,7 @@ if [ "$rc" -eq 0 ]; then
   exit 1
 fi
 
-if ! grep -Fq ".github/prompts/phase_3_content_curation.prompt.md" <<<"$output"; then
+if ! grep -Fq "legacy/prompts/phase_3_content_curation.prompt.md" <<<"$output"; then
   echo "ASSERTION FAILED: expected prompt-surface failure"
   echo "$output"
   exit 1

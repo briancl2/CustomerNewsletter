@@ -1,3 +1,5 @@
+For current drafting and staged review, use the [repository README](https://github.com/briancl2/CustomerNewsletter#draft-a-newsletter-with-codex). The launch commands below document the original workflow.
+
 # Start Here
 
 Copilot (and the AI dev toolchain around it) is changing fast across VS Code,
@@ -16,7 +18,7 @@ Also in this folder:
 Full technical report (long, technical):
 - [Feb 2026 system report](https://briancl2.github.io/CustomerNewsletter/reports/newsletter_system_report_2026-02/)
 
-## VS Code Copilot Chat
+## VS Code Copilot Chat (historical)
 
 1. Open the repo in VS Code.
 2. Open Copilot Chat and select the `customer_newsletter` agent.
@@ -36,22 +38,24 @@ At the end, run the repo's validators and fix what they flag.
 If something's consistently off, fix the rule/skill so it stays fixed.
 ```
 
-## Copilot CLI
+## Copilot CLI (historical)
 
 Headless mode:
 
 ```bash
-copilot --agent customer_newsletter \
-  --model gpt-5.4 \
-  --allow-all \
-  --no-ask-user \
-  -p "i want you to generate a from-scratch brand new february newsletter using the dates Dec 5 2025 to Feb 13 2026"
+# Historical command, kept for reference only.
+# copilot --agent customer_newsletter \
+#   --model gpt-5.4 \
+#   --allow-all \
+#   --no-ask-user \
+#   -p "i want you to generate a from-scratch brand new february newsletter using the dates Dec 5 2025 to Feb 13 2026"
 ```
 
 Interactive mode:
 
 ```bash
-copilot --agent customer_newsletter --model gpt-5.4 -i
+# Historical command, kept for reference only.
+# copilot --agent customer_newsletter --model gpt-5.4 -i
 ```
 
 Then paste the same prompt from the VS Code section.

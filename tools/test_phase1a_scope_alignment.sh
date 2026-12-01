@@ -209,15 +209,11 @@ assert receipt["duplicate_versions"] == []
 assert receipt["unexpected_versions"] == []
 PY
 
-render_dir="$tmpdir/render"
-COPILOT_BIN=/bin/echo \
-  PHASE3_STDOUT_NO_TOOLS_DISABLE_DEFAULT=1 \
-  RENDER_ONLY=1 \
-  RUN_DIR_OVERRIDE="$render_dir" \
-  bash tools/run_newsletter_orchestrated.sh 2026-04-17 2026-05-21 >/dev/null
-
-grep -q "expected_versions.vscode_details" "$render_dir/prompts/phase1a_manifest.prompt.md"
-grep -q "validate_phase1a_scope_alignment.py" "$render_dir/prompts/phase1a_manifest.prompt.md"
-grep -q -- "--prompt-file" "$render_dir/prompts/phase1a_manifest.prompt.md"
+if RUN_DIR_OVERRIDE="$tmpdir/render" bash tools/run_newsletter_orchestrated.sh 2026-04-17 2026-05-21 >"$tmpdir/retired.log" 2>&1; then
+  echo "Retired orchestrator unexpectedly completed" >&2
+  exit 1
+fi
+grep -q 'retired' "$tmpdir/retired.log"
+test ! -e "$tmpdir/render"
 
 echo "PASS: Phase 1A scope-alignment tests passed"

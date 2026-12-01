@@ -51,6 +51,9 @@ jobs:
       - name: Newsletter validator self-test
         run: make test-validator
 
+      - name: Public Codex route controls
+        run: make test-product-prompt
+
       - name: Phase 3 contract tests
         run: make test-phase3
 

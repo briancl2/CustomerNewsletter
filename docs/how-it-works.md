@@ -50,7 +50,7 @@ bash tools/validate_pipeline_strict.sh 2026-02-14 2026-04-16 --require-fresh --p
 
 The token-efficient path is about reducing repeated work, not just shortening prompts. The system now emphasizes accepted source sets, artifact reuse, compact Phase 3 curation inputs, readiness checks, and fallback to fuller context when quality is at risk.
 
-Use `tools/run_newsletter_orchestrated.sh` for phase-local diagnosis when the prompt-rendered route needs repair. Treat it as diagnostic unless the release notes for a given run say otherwise.
+The earlier orchestrated route appears here as historical evidence. For current drafting, use the [Codex entry](https://github.com/briancl2/CustomerNewsletter#draft-a-newsletter-with-codex). Treat it as diagnostic unless the release notes for a given run say otherwise.
 
 ## Self-Learning Loop
 

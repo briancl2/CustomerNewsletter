@@ -182,7 +182,9 @@ assert source_contains_competitive_choice("customer-choice and provider-choice a
 assert not source_contains_competitive_choice("security controls and release notes only")
 PY
 
-rg -q -- "--require-v2-readiness" tools/run_newsletter_orchestrated.sh
-rg -q -- "phase3_stdout_no_tools_v2_fallback" tools/run_newsletter_orchestrated.sh
+if bash tools/run_newsletter_orchestrated.sh >/dev/null 2>&1; then
+  echo "Retired orchestrator unexpectedly completed" >&2
+  exit 1
+fi
 
 echo "PASS: phase3 V2 readiness tests passed"

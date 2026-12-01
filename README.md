@@ -1,94 +1,64 @@
 # Customer Newsletter Generator
 
-A fully automated, skills-based system for generating monthly GitHub customer newsletters. Built with hypothesis-driven development, layered scoring, and iterative editorial intelligence mining.
+Draft GitHub customer newsletters from verified public sources. This repository also preserves published editions, historical workflow documentation and offline scoring tools.
 
-## Quick Start
+## Draft a newsletter with Codex
 
-```bash
-# Validate repository health
-make validate-structure
-make validate-all-skills
+Use a current Codex CLI on PATH, signed in through your normal account, plus
+Python 3, Git and Bash. The command selects no specific model.
 
-# Canonical production command
-copilot --model gpt-5.5 --allow-all --deny-tool agent --no-ask-user --stream off \
-  -p "$(bash tools/render_product_run_prompt.sh 2026-02-14 2026-04-16 production)"
-```
-
-Convenience wrapper over the same canonical command:
+Both live commands use a clean instruction context. If your default Codex home
+contains `AGENTS.md` or `AGENTS.override.md`, sign into a separate private
+directory with the standard Codex login command and set `CODEX_HOME` to it for
+the drafting and review commands.
 
 ```bash
-make newsletter-gen START=2026-02-14 END=2026-04-16 MODE=production
+export CODEX_HOME="$HOME/.codex-newsletter"
+mkdir -p -m 700 "$CODEX_HOME"
+codex login
 ```
 
-Retained proof-run wrapper over the same oracle:
+The request-only targets work without a Codex sign-in.
+
+Use the [historical public-source example](reference/public-source-example.json)
+for the February 1–13 example, or prepare a JSON array of your own. Each record has four
+strings: `title`, `date` (YYYY-MM-DD), `url` (public HTTPS), and `evidence`
+(the facts you verified on that public source). Use sources announced in the
+requested window and review the file before submitting it to your Codex
+account. The renderer validates the input shape, dates and URL syntax. You own
+verification of each source's public access and factual claims.
 
 ```bash
-make newsletter-proof-run START=2026-02-14 END=2026-04-16 MODE=production
+make newsletter-gen START=2026-02-01 END=2026-02-13 \
+  SOURCES=reference/public-source-example.json \
+  OUTPUT="$HOME/newsletter-work/february-draft.md"
 ```
 
-The proof-run wrapper snapshots canonical `workspace/` and `output/` artifacts
-into retained private run evidence without replacing the raw prompt-rendered
-production authority.
+Create the destination directory first. Choose a new Markdown filename
+outside this checkout. The command runs Codex on the supplied evidence,
+validates the returned Markdown and creates the draft only on success. Use
+plain inline links to admitted URLs. The
+draft is a local editorial artifact. Commit, Pages and distribution are
+separate decisions. An agent already working in Codex can use
+`make newsletter-request` with the same arguments, then write the task's
+draft and run `make validate-newsletter FILE=...`.
 
-Live operator paths:
+The example includes dated product sources and no dated events. Source discovery
+and source verification happen before authoring. This command does not run the
+historical pipeline or renew its benchmark scores. Use `make test-benchmark` for
+the retained regression checks.
 
-- `make newsletter-gen START=2026-02-14 END=2026-04-16 MODE=production`
-- `make newsletter-proof-run START=2026-02-14 END=2026-04-16 MODE=production`
+Review only changes intended for the public repository. Stage those changes,
+then run `make review` for an independent Codex verdict bound to that staged
+tree. Use `make review-request` to inspect the exact packet locally first.
+An empty, unsupported or oversized index stops before invoking Codex. See the
+[staged review guide](.github/skills/reviewing-code-locally/SKILL.md).
 
-Experiment-only optimization helpers:
-
-- `make newsletter-cost-profiler`
-- `make newsletter-hotspot-auditor`
-- `make newsletter-phase-experimenter`
-- `make newsletter-orchestrated-proof`
-
-`newsletter-orchestrated` stays diagnostic-only for phase-local debugging and
-regression diagnosis. `newsletter-orchestrated-proof` packages that diagnostic
-path as retained evidence with phase-session telemetry for cost experiments.
-
-This repository keeps the runnable pipeline, selected outputs, and release bundle
-material. Raw run logs and session evidence are not tracked here.
-
-VS Code flow: open the repo, select the `customer_newsletter` agent, then run:
-
-```text
-please generate the newsletter from scratch for the dates <START> to <END>
-```
-
-Benchmark command on the same prompt-rendered surface:
-
-```bash
-bash tools/prepare_newsletter_cycle.sh 2025-12-05 2026-02-13 --no-reuse
-copilot --model gpt-5.5 --allow-all --deny-tool agent --no-ask-user --stream off \
-  -p "$(bash tools/render_product_run_prompt.sh 2025-12-05 2026-02-13 benchmark)"
-```
-
-## Primary Regression Benchmark
-
-Public benchmark-mode contract: `config/benchmark_modes/feb2026_consistency.json`
-
-Use this before relying on the diagnostic-only phase harness for regression
-claims:
-
-```bash
-bash tools/prepare_newsletter_cycle.sh 2025-12-05 2026-02-13 --no-reuse
-copilot --model gpt-5.5 --allow-all --deny-tool agent --no-ask-user --stream off \
-  -p "$(bash tools/render_product_run_prompt.sh 2025-12-05 2026-02-13 benchmark)"
-bash tools/validate_pipeline_strict.sh 2025-12-05 2026-02-13 --require-fresh --benchmark-mode feb2026_consistency
-```
-
-Rule:
-
-- treat the single-shot prompt-rendered `copilot -p` run as the production-like oracle
-- use `tools/run_newsletter_orchestrated.sh` only after the single-shot benchmark fails and you need phase-local diagnosis
-- if a pinned historical commit does not reproduce this benchmark cleanly on the current host, classify execution-surface parity before claiming a repo regression
-- for full production runs, use the prompt-rendered command path above and the
-  validation commands shown in the release bundles
-
-More context:
-- [release_bundle/2026-05_newsletter_cost_optimization/CUSTOMER_COMPANION.md](release_bundle/2026-05_newsletter_cost_optimization/CUSTOMER_COMPANION.md)
-- [release_bundle/2026-05_newsletter_cost_optimization/NEWSLETTER_SYSTEM_RELEASE_NOTES.md](release_bundle/2026-05_newsletter_cost_optimization/NEWSLETTER_SYSTEM_RELEASE_NOTES.md)
-- [release_bundle/2026-02_newsletter_launch/public/START_HERE.md](release_bundle/2026-02_newsletter_launch/public/START_HERE.md)
+The historical full-cycle, proof, phase, build and editorial campaign
+commands are retired. Saved analysis, benchmarks and validation can still
+be read and run offline. Use `make build-score` for the structural and heuristic
+score reports and `make editorial-analyze` for archive metrics. Published
+writing about Copilot is available below.
 
 ## Current Release Bundle: May 2026
 
@@ -116,28 +86,7 @@ tracked here.
 
 ## Lower-Token Newsletter Workflow
 
-The most reliable way to lower token pressure is to reduce repeated work while
-keeping validation in the route. Use the admitted prompt-rendered production path
-as the oracle for its pinned range, then use the diagnostic harness only when you
-need phase-level repair.
-
-```bash
-# 1. Prepare the cycle and clear stale intermediates.
-bash tools/prepare_newsletter_cycle.sh 2026-02-14 2026-04-16 --no-reuse
-
-# 2. Run the prompt-rendered production oracle for the admitted April range.
-make newsletter-gen START=2026-02-14 END=2026-04-16 MODE=production
-
-# 3. Validate the generated newsletter.
-make validate-newsletter FILE=output/YYYY-MM_month_newsletter.md
-bash tools/validate_pipeline_strict.sh 2026-02-14 2026-04-16 --require-fresh --production-artifacts
-```
-
-`MODE=production` is intentionally pinned in
-[render_product_run_prompt.sh](tools/render_product_run_prompt.sh). For other
-date ranges, use the same workflow pattern, but do not swap arbitrary dates into
-`MODE=production` unless the helper has been extended and validated for that
-range.
+Use the Codex drafting entry above for a new edition. The published case studies describe historical workflow comparisons.
 
 Optimization order:
 
@@ -159,16 +108,16 @@ superiority, or universal percentages.
 | Component | Count | Key Files |
 |-----------|-------|-----------|
 | **Skills** | 18 | `.github/skills/*/SKILL.md` |
-| **Agents** | 4 | `.github/agents/*.agent.md` |
-| **Prompts** | 8 | `.github/prompts/*.prompt.md` |
+| **Historical agents** | 4 | `legacy/agents/*.agent.md` |
+| **Historical prompts** | 8 | `legacy/prompts/*.prompt.md` |
 | **Scoring tools** | 7 | `tools/score-*.sh` |
 | **KB sources** | 72 | `kb/SOURCES.yaml` |
 | **Reference docs** | 20 | `reference/` |
 
-## Pipeline Phases
+## Historical Pipeline Phases
 
-Six core phases (1A-4) produce the newsletter, followed by optional polish,
-enrichment, and editorial stages (4.5-5).
+The original six-phase workflow (1A–4) used optional polish, enrichment and
+editorial stages (4.5–5).
 
 | Phase | Skill | Input | Output |
 |-------|-------|-------|--------|
@@ -191,7 +140,7 @@ Engineering Managers, DevOps Leads, and IT Leadership at large regulated enterpr
 | Path | Purpose |
 |------|---------|
 | `.github/skills/` | 18 pipeline and meta skills |
-| `.github/prompts/` | 8 phase prompts + pipeline orchestrator |
+| `legacy/prompts/` | Archived phase and pipeline instructions |
 | `reference/` | Editorial intelligence, source intelligence, methodology |
 | `kb/` | Knowledge base with 72 source entries |
 | `tools/` | Scoring, build automation, archival scripts |
@@ -205,7 +154,7 @@ Engineering Managers, DevOps Leads, and IT Leadership at large regulated enterpr
 - **HIGR** (Hypothesis-Implement-Grade-Rework) for all changes
 - **Layered scoring**: structural (free) -> heuristic (5s) -> selection (benchmark) -> editorial rubric
 - **Feed-forward learnings**: recurring lessons captured back into skills, validation, and reference guidance
-- **Skills-first**: domain logic in skills, agent is a pure orchestrator (87 lines)
+- **Skills-first**: domain logic in skills, the historical agent coordinated the phases
 
 ## Makefile Targets
 
@@ -215,8 +164,8 @@ make validate-newsletter FILE= # Validate a newsletter
 make validate-kb               # KB link health check
 make kb-poll                   # Poll sources for new content
 make score-all                 # Run all scoring layers
-make newsletter START= END=   # Full pipeline orchestration
-make help                      # Show all 62 targets
+make newsletter-gen START= END= SOURCES= OUTPUT= # Draft from verified public sources
+make help                      # Show documented targets
 ```
 
 Newsletter-specific validation can also be run directly:

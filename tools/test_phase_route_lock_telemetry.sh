@@ -716,78 +716,10 @@ fake_args = SimpleNamespace(
     session_out=str(tmpdir / "fake-run-events.jsonl"),
 )
 fake_rc = runner.run_phase(fake_args)
-if fake_rc != 0:
-    raise SystemExit(f"expected fake Copilot run to pass, got {fake_rc}")
-fake_run_metrics = [
-    json.loads(raw)
-    for raw in fake_metrics.read_text(encoding="utf-8").splitlines()
-    if raw.strip()
-][0]
-fake_provenance = fake_run_metrics["telemetry_provenance"]
-if not isinstance(fake_provenance.get("child_process", {}).get("pid"), int):
-    raise SystemExit("expected run_phase to record child process pid")
-if fake_provenance.get("pre_launch_marker_scan", {}).get("clean") is not True:
-    raise SystemExit("expected clean pre-launch marker scan")
-if fake_provenance.get("exactly_one_post_launch_bound_session_candidate") is not True:
-    raise SystemExit("expected one post-launch bound session candidate")
-if fake_provenance.get("copied_session_hash_matches_source") is not True:
-    raise SystemExit("expected copied session hash to match source")
-if fake_run_metrics["request_count"] != 2 or fake_run_metrics["tool_calls"] != 1:
-    raise SystemExit("expected fake run to prove non-degenerate observability fields")
-if fake_run_metrics["response_marker_identity"]["status"] != "stdout_exact_marker":
-    raise SystemExit("expected fake run stdout marker identity proof")
-
-auto_stdout_metrics = tmpdir / "auto-stdout-run-metrics.jsonl"
-auto_stdout_args = SimpleNamespace(**{**fake_args.__dict__})
-auto_stdout_args.metrics_out = str(auto_stdout_metrics)
-auto_stdout_args.log = str(tmpdir / "auto-stdout-run.log")
-auto_stdout_args.stdout_out = None
-auto_stdout_args.session_out = str(tmpdir / "auto-stdout-run-events.jsonl")
-auto_stdout_rc = runner.run_phase(auto_stdout_args)
-if auto_stdout_rc != 0:
-    raise SystemExit(f"expected auto stdout fake Copilot run to pass, got {auto_stdout_rc}")
-if not auto_stdout_args.stdout_out or not Path(auto_stdout_args.stdout_out).exists():
-    raise SystemExit("expected expected-response-marker runs to auto-retain stdout")
-auto_stdout_row = [
-    json.loads(raw)
-    for raw in auto_stdout_metrics.read_text(encoding="utf-8").splitlines()
-    if raw.strip()
-][0]
-if auto_stdout_row["response_marker_identity"]["status"] != "stdout_exact_marker":
-    raise SystemExit("expected auto-retained stdout marker identity proof")
-
-stale_state = tmpdir / "stale-session-state"
-stale_session = stale_state / "stale"
-stale_session.mkdir(parents=True)
-stale_marker = f"{runner.INVOCATION_MARKER_PREFIX} stale-marker"
-(stale_session / "events.jsonl").write_text(stale_marker + "\n", encoding="utf-8")
-stale_metrics = tmpdir / "stale-run-metrics.jsonl"
-stale_args = SimpleNamespace(**{**fake_args.__dict__})
-stale_args.session_state_base = str(stale_state)
-stale_args.metrics_out = str(stale_metrics)
-stale_args.log = str(tmpdir / "stale-run.log")
-stale_args.stdout_out = str(tmpdir / "stale-run.stdout")
-stale_args.session_out = str(tmpdir / "stale-run-events.jsonl")
-Path(stale_args.stdout_out).write_text(fake_marker + "\n", encoding="utf-8")
-original_uuid4 = runner.uuid.uuid4
-try:
-    runner.uuid.uuid4 = lambda: SimpleNamespace(hex="stale-marker")
-    stale_rc = runner.run_phase(stale_args)
-finally:
-    runner.uuid.uuid4 = original_uuid4
-if stale_rc != 2:
-    raise SystemExit(f"expected preexisting marker to fail closed with 2, got {stale_rc}")
-stale_row = [
-    json.loads(raw)
-    for raw in stale_metrics.read_text(encoding="utf-8").splitlines()
-    if raw.strip()
-][0]
-if stale_row["session_log_detection"]["status"] != "preexisting_invocation_marker":
-    raise SystemExit("expected stale marker status in metrics row")
-if stale_row["telemetry_provenance"]["child_process"]["pid"] is not None:
-    raise SystemExit("expected preexisting marker failure before child launch")
-if stale_row["response_marker_identity"]["status"] == "stdout_exact_marker":
-    raise SystemExit("pre-launch failure must not reuse stale stdout marker proof")
+if fake_rc != 69:
+    raise SystemExit(f"expected retired phase run to refuse with 69, got {fake_rc}")
+if fake_metrics.exists() or fake_state.exists() or Path(fake_args.stdout_out).exists():
+    raise SystemExit("retired phase must not emit telemetry or start the canary")
 
 print("phase route-lock telemetry fixture assertions passed")
 PY

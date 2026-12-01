@@ -403,10 +403,11 @@ if python3 tools/run_phase3_stdout_no_tools_artifact_reuse.py \
     --target-repo "$tmpdir/pass/candidate-repo" \
     --skip-materialize \
     --run-dir-override "$tmpdir/no-filter-run" 2>"$tmpdir/no-filter.err"; then
-  echo "Expected stdout/no-tools runner to require explicit tool filters"
+  echo "Expected the retired stdout/no-tools runner to refuse"
   exit 1
 fi
-grep -q "requires explicit Copilot tool filters" "$tmpdir/no-filter.err"
+grep -q "retired" "$tmpdir/no-filter.err"
+test ! -e "$tmpdir/no-filter-run"
 
 run_receipt() {
   local name="$1"

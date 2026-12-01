@@ -59,40 +59,7 @@ def sha256_text(text: str) -> str:
 
 
 def run_surface(copilot_bin: str, args: list[str]) -> dict[str, Any]:
-    resolved = shutil.which(copilot_bin) or copilot_bin
-    try:
-        completed = subprocess.run(
-            [resolved, *args],
-            text=True,
-            capture_output=True,
-            check=False,
-            timeout=20,
-        )
-    except (OSError, subprocess.TimeoutExpired) as exc:
-        return {
-            "exit_code": None,
-            "stdout_sha256": None,
-            "stderr_sha256": None,
-            "combined_sha256": None,
-            "cache_terms": [],
-            "error": str(exc),
-        }
-
-    combined = (completed.stdout or "") + "\n" + (completed.stderr or "")
-    cache_terms = []
-    for line in combined.splitlines():
-        lowered = line.lower()
-        if "cache" in lowered or "cached" in lowered or "reuse" in lowered:
-            cache_terms.append(line.strip())
-    return {
-        "exit_code": completed.returncode,
-        "stdout_sha256": sha256_text(completed.stdout or ""),
-        "stderr_sha256": sha256_text(completed.stderr or ""),
-        "combined_sha256": sha256_text(combined),
-        "cache_terms": cache_terms[:20],
-        "error": None,
-        "combined_text": combined,
-    }
+    raise SystemExit("Legacy provider probes are retired.")
 
 
 def option_line_admits(line: str, option: str) -> bool:
@@ -255,35 +222,8 @@ def build_receipt(copilot_bin: str, model: str) -> dict[str, Any]:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--copilot-bin", default="copilot")
-    parser.add_argument("--model", default="gpt-5.5")
-    parser.add_argument("--output", required=True)
-    parser.add_argument("--args-output")
-    parser.add_argument("--require-admitted", action="store_true")
-    args = parser.parse_args()
-
-    receipt = build_receipt(args.copilot_bin, args.model)
-    output_path = Path(args.output).expanduser().resolve()
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    output_path.write_text(json.dumps(receipt, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-
-    if args.args_output:
-        args_path = Path(args.args_output).expanduser().resolve()
-        args_path.parent.mkdir(parents=True, exist_ok=True)
-        args_path.write_text(
-            "\n".join(receipt.get("recommended_copilot_args") or []) + "\n",
-            encoding="utf-8",
-        )
-
-    if args.require_admitted and not receipt["pass"]:
-        print(
-            "No admitted Copilot CLI no-cache/uncached mechanism was found; receipt written to "
-            f"{output_path}",
-            file=sys.stderr,
-        )
-        return 2
-    return 0
+    print("This legacy route is retired. Use make newsletter-gen with admitted public sources.", file=sys.stderr)
+    return 69
 
 
 if __name__ == "__main__":
