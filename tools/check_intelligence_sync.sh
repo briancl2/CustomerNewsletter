@@ -68,7 +68,7 @@ else
 fi
 
 # --- Check 2: Agent reads LEARNINGS.md ---
-agent_file=".github/agents/customer_newsletter.agent.md"
+agent_file="legacy/agents/customer_newsletter.agent.md"
 agent_learnings=$(grep -c "LEARNINGS.md" "$agent_file" 2>/dev/null || echo 0)
 if [ "$agent_learnings" -ge 1 ]; then
   check "Agent reads LEARNINGS.md ($agent_learnings refs)" 0
@@ -122,7 +122,7 @@ else
 fi
 
 # --- Check 8: run_pipeline.prompt.md references Phase 4.5 ---
-pipeline_prompt=".github/prompts/run_pipeline.prompt.md"
+pipeline_prompt="legacy/prompts/run_pipeline.prompt.md"
 phase45_refs=$(grep -c "Phase 4.5\|newsletter-polishing" "$pipeline_prompt" 2>/dev/null || echo 0)
 if [ "$phase45_refs" -ge 1 ]; then
   check "Pipeline prompt references Phase 4.5 polishing ($phase45_refs refs)" 0

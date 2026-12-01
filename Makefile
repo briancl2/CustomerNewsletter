@@ -1,5 +1,8 @@
 .PHONY: help check closure-identity validate-structure validate-skill validate-all-skills test-closure-identity
 
+export START END MODE SOURCES OUTPUT MODEL FILE
+export COMMAND MANIFEST SURFACE_ID TARGET_REPO
+
 CLOSURE_PHASE ?= local-validation
 CLOSURE_PARENT_COMMAND ?= make closure-identity
 CLOSURE_IDENTITY_FIELDS = closure_run_id closure_phase closure_trigger evidence_reuse_key parent_command github_run_id github_run_attempt
@@ -17,11 +20,11 @@ help: ## Show available targets
 validate-structure: ## Verify all required files and directories exist
 	@echo "Validating repo structure..."
 	@errors=0; \
-	for f in .github/agents/customer_newsletter.agent.md \
-		.github/agents/upgrade-advisor.agent.md \
+	for f in legacy/agents/customer_newsletter.agent.md \
+		legacy/agents/upgrade-advisor.agent.md \
 		AGENTS.md \
-		.github/prompts/README.md \
-		.github/prompts/run_pipeline.prompt.md \
+		legacy/prompts/README.md \
+		legacy/prompts/run_pipeline.prompt.md \
 		.github/skills/editorial-review/SKILL.md \
 		reference/editorial-intelligence.md \
 		reference/github_common_jargon.md \
@@ -31,7 +34,7 @@ validate-structure: ## Verify all required files and directories exist
 	for d in archive/2024 archive/2025 workspace/archived output; do \
 		if [ ! -d "$$d" ]; then echo "MISSING DIR: $$d"; errors=$$((errors + 1)); fi; \
 	done; \
-	prompt_count=$$(find .github/prompts -name "phase_*.prompt.md" 2>/dev/null | wc -l | tr -d ' '); \
+	prompt_count=$$(find legacy/prompts -name "phase_*.prompt.md" 2>/dev/null | wc -l | tr -d ' '); \
 	if [ "$$prompt_count" -ne 6 ]; then echo "WRONG COUNT: prompts ($$prompt_count != 6)"; errors=$$((errors + 1)); fi; \
 	if [ "$$errors" -eq 0 ]; then echo "✅ All structure checks passed"; else echo "❌ $$errors check(s) failed"; exit 1; fi
 
@@ -62,49 +65,25 @@ score-heuristic: ## Run Layer 2 heuristic quality scoring (gate: structural must
 score-all: ## Run all scoring layers in order (cheapest first)
 	@bash tools/score-structural.sh && bash tools/score-heuristic.sh
 
-build-preflight: ## Phase 0: Pre-flight checks (env, learnings, hypotheses)
-	@bash tools/run_build.sh preflight
-
-build-fleet: ## Phase 1: Fleet parallel skill building (8 sub-agents)
-	@bash tools/run_build.sh fleet
-
-build-score: ## Phase 2: Layered scoring (structural then heuristic)
+build-score: ## Score the public skills offline and save the reports
 	@bash tools/run_build.sh score
 
-build-test: ## Phase 3: Sequential benchmark testing per skill
-	@bash tools/run_build.sh test
-
-build-rework: ## Phase 4: Diagnose weakest, fix one thing, re-measure (max 5 cycles)
-	@bash tools/run_build.sh rework
-
-build-refactor: ## Phase 5: Slim agent from 455 to ~150 lines
-	@bash tools/run_build.sh refactor
-
-build-ship: ## Phase 6: Multi-layer ship gate
-	@bash tools/run_build.sh ship
-
-build-all: ## Run full loop: preflight -> fleet -> score -> [rework] -> test -> refactor -> ship
-	@bash tools/run_build.sh all
+build-preflight build-fleet build-test build-rework build-refactor build-ship build-all:
+	@bash tools/run_build.sh
 
 editorial-analyze: ## Phase A: Structural analysis of all 14 newsletters (free, deterministic)
 	@bash tools/run_editorial_intel.sh analyze
 
-editorial-mine: ## Phase B+C: Fleet parallel editorial mining (6 LLM agents)
-	@bash tools/run_editorial_intel.sh mine
-
-editorial-synthesize: ## Phase D: Synthesize findings into skills and references
-	@bash tools/run_editorial_intel.sh synthesize
-
-editorial-all: ## Run full editorial intelligence pipeline (analyze -> mine -> synthesize)
-	@bash tools/run_editorial_intel.sh all
+editorial-mine editorial-synthesize editorial-all:
+	@bash tools/run_editorial_intel.sh retired
 
 score-selection: ## Score selection quality: compare skill output vs benchmark (SKILL_OUT= BENCH=)
 	@if [ -z "$(SKILL_OUT)" ] || [ -z "$(BENCH)" ]; then echo "Usage: make score-selection SKILL_OUT=path BENCH=path"; exit 1; fi
 	@bash tools/score-selection.sh $(SKILL_OUT) $(BENCH)
 
 validate-newsletter: ## Validate a newsletter file (FILE=path/to/newsletter.md)
-	@if [ -z "$(FILE)" ]; then echo "Usage: make validate-newsletter FILE=output/newsletter.md"; exit 1; fi
-	@bash .github/skills/newsletter-validation/scripts/validate_newsletter.sh $(FILE)
+	@test -n "$$FILE" || { echo "Usage: make validate-newsletter FILE=path/to/newsletter.md"; exit 1; }
+	@bash .github/skills/newsletter-validation/scripts/validate_newsletter.sh "$$FILE"
 
 validate-kb: ## Run kb link health check (dry-run)
 	@python3 .github/skills/kb-maintenance/scripts/check_link_health.py --dry-run
@@ -112,17 +91,15 @@ validate-kb: ## Run kb link health check (dry-run)
 kb-poll: ## Poll sources for new content (dry-run)
 	@python3 .github/skills/kb-maintenance/scripts/poll_sources.py --dry-run
 
-newsletter: ## Generate newsletter pipeline (START= END= EVENTS= BENCHMARK_MODE=optional)
-	@if [ -z "$(START)" ] || [ -z "$(END)" ]; then echo "Usage: make newsletter START=YYYY-MM-DD END=YYYY-MM-DD [EVENTS=path]"; exit 1; fi
-	@STRICT=$${STRICT:-1} BENCHMARK_MODE="$(BENCHMARK_MODE)" bash tools/run_newsletter.sh $(START) $(END) $(EVENTS)
+newsletter-gen: ## Author a private draft from public sources (START= END= SOURCES= OUTPUT=)
+	@test -z "$${MODEL:-}" || { printf '%s\n' 'Select the model through the installed Codex route.' >&2; exit 2; }
+	@python3 -I -B tools/codex_workflow.py generate "$$START" "$$END" "$$SOURCES" "$$OUTPUT"
 
-newsletter-gen: ## Live operator path: canonical prompt-rendered Copilot CLI run (START= END= MODE=production|benchmark MODEL=gpt-5.5)
-	@if [ -z "$(START)" ] || [ -z "$(END)" ]; then echo "Usage: make newsletter-gen START=YYYY-MM-DD END=YYYY-MM-DD [MODE=production|benchmark] [MODEL=gpt-5.5]"; exit 1; fi
-	@COPILOT_BIN="$${COPILOT_BIN:-copilot}"; if [ "$$COPILOT_BIN" = "copilot" ]; then COPILOT_BIN="$$(command -v copilot || true)"; [ -n "$$COPILOT_BIN" ] || COPILOT_BIN=/opt/homebrew/bin/copilot; fi; "$$COPILOT_BIN" --model "$${MODEL:-gpt-5.5}" --allow-all --deny-tool agent --no-ask-user --stream off -p "$$(bash tools/render_product_run_prompt.sh $(START) $(END) $${MODE:-production})"
+newsletter newsletter-fresh: newsletter-gen
 
-newsletter-proof-run: ## Live operator path: retained proof run wrapper (START= END= MODE=production|benchmark [RUN_DIR=] [SESSION_LOG=] [MODEL=] [EXPERIMENT_ID=] [RUN_CLASS=] [FIXTURE_PACK=] [SOURCE_PRUNING_POLICY=] [OUTPUT_SHAPE_POLICY=])
-	@if [ -z "$(START)" ] || [ -z "$(END)" ] || [ -z "$(MODE)" ]; then echo "Usage: make newsletter-proof-run START=YYYY-MM-DD END=YYYY-MM-DD MODE=production|benchmark [RUN_DIR=path] [SESSION_LOG=path] [MODEL=gpt-5.5] [EXPERIMENT_ID=id] [RUN_CLASS=class] [FIXTURE_PACK=id] [SOURCE_PRUNING_POLICY=path] [OUTPUT_SHAPE_POLICY=path]"; exit 1; fi
-	@MODEL="$${MODEL:-gpt-5.5}" EXPERIMENT_ID="$${EXPERIMENT_ID:-}" RUN_CLASS="$${RUN_CLASS:-ordinary_proof}" FIXTURE_PACK="$${FIXTURE_PACK:-}" bash tools/run_product_newsletter.sh $(START) $(END) $(MODE) $$( [ -n "$(RUN_DIR)" ] && printf '%s ' --run-dir "$(RUN_DIR)" ) $$( [ -n "$(SESSION_LOG)" ] && printf '%s ' --session-log "$(SESSION_LOG)" ) $$( [ -n "$(SOURCE_PRUNING_POLICY)" ] && printf '%s ' --source-pruning-policy "$(SOURCE_PRUNING_POLICY)" ) $$( [ -n "$(OUTPUT_SHAPE_POLICY)" ] && printf '%s ' --output-shape-policy "$(OUTPUT_SHAPE_POLICY)" )
+newsletter-proof-run newsletter-orchestrated newsletter-orchestrated-proof stage16-fast:
+	@printf '%s\n' 'This legacy route is retired. Use make newsletter-gen with admitted public sources.' >&2
+	@exit 69
 
 newsletter-cost-profiler: ## Build per-run and per-phase cost ledger from retained runs ([RUN_DIR=] [OUTPUT=] [PRICING_SNAPSHOT=])
 	@python3 tools/newsletter_cost_profiler.py $$( [ -n "$(RUN_DIR)" ] && printf '%s %s ' --run-dir "$(RUN_DIR)" ) $$( [ -n "$(OUTPUT)" ] && printf '%s %s ' --output "$(OUTPUT)" ) $$( [ -n "$(PRICING_SNAPSHOT)" ] && printf '%s %s ' --pricing-snapshot "$(PRICING_SNAPSHOT)" )
@@ -130,13 +107,21 @@ newsletter-cost-profiler: ## Build per-run and per-phase cost ledger from retain
 newsletter-hotspot-auditor: ## Rank retained run cost/token hotspots ([PROFILER_JSON=] [RUN_DIR=] [OUTPUT=] [PRICING_SNAPSHOT=])
 	@python3 tools/newsletter_hotspot_auditor.py $$( [ -n "$(PROFILER_JSON)" ] && printf '%s %s ' --profiler-json "$(PROFILER_JSON)" ) $$( [ -n "$(RUN_DIR)" ] && printf '%s %s ' --run-dir "$(RUN_DIR)" ) $$( [ -n "$(OUTPUT)" ] && printf '%s %s ' --output "$(OUTPUT)" ) $$( [ -n "$(PRICING_SNAPSHOT)" ] && printf '%s %s ' --pricing-snapshot "$(PRICING_SNAPSHOT)" )
 
-newsletter-phase-experimenter: ## Inventory, materialize, or run bounded phase experiments (COMMAND=inventory|materialize|phase4-fast|phase3-curation MANIFEST= TARGET_REPO= SURFACE_ID= optional)
-	@if [ -z "$(COMMAND)" ] || [ -z "$(MANIFEST)" ]; then echo "Usage: make newsletter-phase-experimenter COMMAND=inventory|materialize|phase4-fast|phase3-curation MANIFEST=path [TARGET_REPO=path] [SURFACE_ID=id] [MODEL=gpt-5.5] [BENCHMARK_MODE=] [PHASE_TIMEOUT_SECONDS=900]"; exit 1; fi
-	@python3 tools/newsletter_phase_experimenter.py $(COMMAND) --manifest "$(MANIFEST)" $$( [ -n "$(SURFACE_ID)" ] && printf '%s %s ' --surface-id "$(SURFACE_ID)" ) $$( [ -n "$(TARGET_REPO)" ] && printf '%s %s ' --target-repo "$(TARGET_REPO)" ) $$( [ -n "$(MODEL)" ] && printf '%s %s ' --model "$(MODEL)" ) $$( [ -n "$(BENCHMARK_MODE)" ] && printf '%s %s ' --benchmark-mode "$(BENCHMARK_MODE)" ) $$( [ -n "$(RUN_DIR_OVERRIDE)" ] && printf '%s %s ' --run-dir-override "$(RUN_DIR_OVERRIDE)" ) $$( [ "$(COMMAND)" = "phase3-curation" ] && [ -n "$(PHASE_TIMEOUT_SECONDS)" ] && printf '%s %s ' --phase-timeout-seconds "$(PHASE_TIMEOUT_SECONDS)" )
+newsletter-phase-experimenter: ## Inventory or materialize retained phase artifacts
+	@set -- "$$COMMAND" --manifest "$$MANIFEST"; \
+	if [ -n "$$SURFACE_ID" ]; then set -- "$$@" --surface-id "$$SURFACE_ID"; fi; \
+	if [ -n "$$TARGET_REPO" ]; then set -- "$$@" --target-repo "$$TARGET_REPO"; fi; \
+	python3 tools/newsletter_phase_experimenter.py "$$@"
 
-newsletter-render-prompt: ## Render the canonical product-run prompt (START= END= MODE=production|benchmark [SOURCE_PRUNING_POLICY=] [OUTPUT_SHAPE_POLICY=])
-	@if [ -z "$(START)" ] || [ -z "$(END)" ]; then echo "Usage: make newsletter-render-prompt START=YYYY-MM-DD END=YYYY-MM-DD [MODE=production|benchmark] [SOURCE_PRUNING_POLICY=path] [OUTPUT_SHAPE_POLICY=path]"; exit 1; fi
-	@bash tools/render_product_run_prompt.sh $(START) $(END) $${MODE:-production} $$( [ -n "$(SOURCE_PRUNING_POLICY)" ] && printf '%s ' --source-pruning-policy "$(SOURCE_PRUNING_POLICY)" ) $$( [ -n "$(OUTPUT_SHAPE_POLICY)" ] && printf '%s ' --output-shape-policy "$(OUTPUT_SHAPE_POLICY)" )
+newsletter-request: ## Render a task for the current agent (START= END= SOURCES= OUTPUT=)
+	@python3 -I -B tools/codex_workflow.py generation-request "$$START" "$$END" "$$SOURCES" "$$OUTPUT"
+
+newsletter-render-prompt: ## Render a scoped authoring task or an old dated reference
+	@if [ -z "$$SOURCES" ] && [ -z "$$OUTPUT" ]; then \
+	    bash tools/render_product_run_prompt.sh "$$START" "$$END" "$${MODE:-production}"; \
+	else \
+	    bash tools/render_product_run_prompt.sh "$$START" "$$END" "$$SOURCES" "$$OUTPUT"; \
+	fi
 
 newsletter-prepare: ## Prepare cycle marker (START= END= NO_REUSE=1 optional)
 	@if [ -z "$(START)" ] || [ -z "$(END)" ]; then echo "Usage: make newsletter-prepare START=YYYY-MM-DD END=YYYY-MM-DD [NO_REUSE=1]"; exit 1; fi
@@ -170,25 +155,7 @@ newsletter-validate-benchmark: ## Strict benchmark-mode validation (START= END= 
 		bash tools/validate_pipeline_strict.sh $(START) $(END) --benchmark-mode $(MODE); \
 	fi
 
-newsletter-fresh: ## Prepare no-reuse cycle, then run newsletter with strict gate (START= END= EVENTS=)
-	@if [ -z "$(START)" ] || [ -z "$(END)" ]; then echo "Usage: make newsletter-fresh START=YYYY-MM-DD END=YYYY-MM-DD [EVENTS=path]"; exit 1; fi
-	@bash tools/prepare_newsletter_cycle.sh $(START) $(END) --no-reuse
-	@STRICT=$${STRICT:-1} bash tools/run_newsletter.sh $(START) $(END) $(EVENTS)
-
-newsletter-orchestrated: ## Diagnostic-only phase-by-phase run with explicit agent delegation (START= END= MODEL= BENCHMARK_MODE= NO_REUSE=1)
-	@if [ -z "$(START)" ] || [ -z "$(END)" ]; then echo "Usage: make newsletter-orchestrated START=YYYY-MM-DD END=YYYY-MM-DD [MODEL=gpt-5.5] [BENCHMARK_MODE=feb2026_consistency] [NO_REUSE=1]"; exit 1; fi
-	@MODEL="$${MODEL:-$(MODEL)}" BENCHMARK_MODE="$${BENCHMARK_MODE:-$(BENCHMARK_MODE)}" NO_REUSE="$${NO_REUSE:-$(NO_REUSE)}" bash tools/run_newsletter_orchestrated.sh $(START) $(END)
-
-newsletter-orchestrated-proof: ## Retained phase-by-phase proof run with phase token telemetry (START= END= MODE=production|benchmark [RUN_DIR=] [MODEL=] [PHASE3_STDOUT_NO_TOOLS=1])
-	@if [ -z "$(START)" ] || [ -z "$(END)" ] || [ -z "$(MODE)" ]; then echo "Usage: make newsletter-orchestrated-proof START=YYYY-MM-DD END=YYYY-MM-DD MODE=production|benchmark [RUN_DIR=path] [MODEL=gpt-5.5] [PHASE3_STDOUT_NO_TOOLS=1]"; exit 1; fi
-	@MODEL="$${MODEL:-gpt-5.5}" bash tools/run_instrumented_orchestrated_proof.sh $(START) $(END) $(MODE) $$( [ -n "$(RUN_DIR)" ] && printf '%s ' --run-dir "$(RUN_DIR)" )
-
-stage16-fast: ## Stage 16 fast closure suite (bounded Phase 4-only check; no long orchestrated run)
-	@bash tools/test_validator.sh
-	@bash tools/test_benchmark_regression.sh
-	@MODEL="$${MODEL:-$(MODEL)}" BENCHMARK_MODE="$${BENCHMARK_MODE:-feb2026_consistency}" PHASE_TIMEOUT_SECONDS="$${PHASE_TIMEOUT_SECONDS:-900}" bash tools/run_newsletter_phase4_fast.sh 2025-12-05 2026-02-13
-	@bash tools/validate_pipeline_strict.sh 2025-12-05 2026-02-13 --benchmark-mode "$${BENCHMARK_MODE:-feb2026_consistency}"
-	@bash .github/skills/newsletter-validation/scripts/validate_newsletter.sh output/2026-02_february_newsletter.md
+# Archived newsletter production controls remain available through the validators.
 
 test-archive: ## Run archive_workspace.sh test suite
 	@bash tools/test_archive_workspace.sh
@@ -282,20 +249,22 @@ test-intel-effectiveness: ## Test intelligence gap encoding effectiveness (targe
 test-polishing: ## Test polishing rules and benchmark data
 	@bash tools/test_polishing_rules.sh
 
-## Code review staged changes via Copilot CLI
-review:
+review: ## Review the exact staged tree with Codex
 	@bash .github/skills/reviewing-code-locally/scripts/local_review.sh
+
+review-request: ## Print the exact staged review input without starting a reviewer
+	@bash .github/skills/reviewing-code-locally/scripts/local_review.sh review-request
 
 ## Archive VS Code and CLI session logs (uses new SLM skill)
 archive-sessions: ## Copy VS Code + CLI session logs to runs/sessions/
-	@bash .github/skills/session-log-manager/scripts/session-archive.sh --repo briancl2-customer-newsletter
+	@bash .github/skills/session-log-manager/scripts/session-archive.sh --repo CustomerNewsletter
 
 ## Scan session stores, report sizes, flag hotspots
 session-health: ## Session log health check
 	@bash .github/skills/session-log-manager/scripts/session-health-check.sh
 
 ## Archive sessions for a specific repo (REPO=name)
-session-archive: ## Archive sessions (REPO=briancl2-customer-newsletter)
+session-archive: ## Archive sessions (REPO=CustomerNewsletter)
 	@bash .github/skills/session-log-manager/scripts/session-archive.sh --repo $(REPO)
 
 ## Compress archived sessions older than 7 days

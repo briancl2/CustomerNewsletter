@@ -146,7 +146,7 @@ Also show:
 1. **Discover and analyze VS Code session logs** for this workspace:
    ```bash
    python3 <path-to-session-log-analysis>/scripts/parse_session.py \
-     --vscode-workspace briancl2-customer-newsletter
+     --vscode-workspace CustomerNewsletter
    ```
 
 2. **If the above doesn't find sessions, search manually**:
@@ -159,7 +159,7 @@ Also show:
 3. **Search session history for key patterns**:
    ```bash
    python3 <path-to-session-log-analysis>/scripts/search_sessions.py \
-     "newsletter" --workspace briancl2-customer-newsletter --last 48h
+     "newsletter" --workspace CustomerNewsletter --last 48h
    ```
 
 4. **Analyze tool usage patterns**:

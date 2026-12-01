@@ -13,6 +13,15 @@ cd "$(git rev-parse --show-toplevel)"
 OUT_DIR="${1:-runs/editorial-intelligence/phase-a}"
 mkdir -p "$OUT_DIR"
 
+count_matches() {
+  local count result=0
+  count=$(grep "$@") || result=$?
+  if [ "$result" -gt 1 ]; then
+    return "$result"
+  fi
+  printf '%s\n' "$count"
+}
+
 NEWSLETTERS=()
 for f in archive/2024/*.md archive/2025/*.md; do
   [ -f "$f" ] && NEWSLETTERS+=("$f")
@@ -38,10 +47,10 @@ for f in "${NEWSLETTERS[@]}"; do
   month=$(basename "$f" .md)
 
   lines=$(wc -l < "$f" | tr -d ' ')
-  sections=$(grep -c "^#" "$f" 2>/dev/null || echo 0)
-  h1=$(grep -c "^# " "$f" 2>/dev/null || echo 0)
-  h2=$(grep -c "^## " "$f" 2>/dev/null || echo 0)
-  h3=$(grep -c "^### " "$f" 2>/dev/null || echo 0)
+  sections=$(count_matches -c "^#" "$f")
+  h1=$(count_matches -c "^# " "$f")
+  h2=$(count_matches -c "^## " "$f")
+  h3=$(count_matches -c "^### " "$f")
   bullets=$( (grep -Ec "^-   \*\*|^- \*\*|^\*   \*\*|^  - \*\*|^    - \*\*" "$f" || true) )
   links=$( (grep -Eoc '\]\(https?://' "$f" || true) )
   ga_labels=$( (grep -c "(GA)" "$f" || true) )
@@ -141,15 +150,21 @@ echo "" >> "$OUT_DIR/analysis.md"
 
 total_ga=0; total_preview=0; total_security=0; total_actions=0; total_copilot=0; total_ghas=0
 for f in "${NEWSLETTERS[@]}"; do
-  total_ga=$((total_ga + $(grep -c "(GA)" "$f" 2>/dev/null || echo 0)))
-  total_preview=$((total_preview + $(grep -Ec "\(PREVIEW\)|\(\`PREVIEW\`\)" "$f" 2>/dev/null || echo 0)))
-  total_security=$((total_security + $(grep -ic "security\|secret.scan\|dependabot\|CVE" "$f" 2>/dev/null || echo 0)))
-  total_actions=$((total_actions + $(grep -ic "actions\|workflow\|runner" "$f" 2>/dev/null || echo 0)))
-  total_copilot=$((total_copilot + $(grep -ic "copilot" "$f" 2>/dev/null || echo 0)))
-  total_ghas=$((total_ghas + $(grep -ic "advanced security\|GHAS\|code scanning" "$f" 2>/dev/null || echo 0)))
+  matches=$(count_matches -c "(GA)" "$f")
+  total_ga=$((total_ga + matches))
+  matches=$(count_matches -Ec "\(PREVIEW\)|\(\`PREVIEW\`\)" "$f")
+  total_preview=$((total_preview + matches))
+  matches=$(count_matches -ic "security\|secret.scan\|dependabot\|CVE" "$f")
+  total_security=$((total_security + matches))
+  matches=$(count_matches -ic "actions\|workflow\|runner" "$f")
+  total_actions=$((total_actions + matches))
+  matches=$(count_matches -ic "copilot" "$f")
+  total_copilot=$((total_copilot + matches))
+  matches=$(count_matches -ic "advanced security\|GHAS\|code scanning" "$f")
+  total_ghas=$((total_ghas + matches))
 done
 
-echo "| Signal | Total Mentions Across 14 Newsletters |" >> "$OUT_DIR/analysis.md"
+echo "| Signal | Total Mentions Across ${#NEWSLETTERS[@]} Newsletters |" >> "$OUT_DIR/analysis.md"
 echo "|--------|--------------------------------------|" >> "$OUT_DIR/analysis.md"
 echo "| Copilot | $total_copilot |" >> "$OUT_DIR/analysis.md"
 echo "| (GA) labels | $total_ga |" >> "$OUT_DIR/analysis.md"

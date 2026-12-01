@@ -1,6 +1,7 @@
-# Newsletter Prompt Catalog
+# Historical Newsletter Prompt Catalog
 
-These prompts drive the multi-phase newsletter generation workflow. Phase 2 starts after the Phase 1C discoveries receipt exists.
+These prompts document the retired multi-phase newsletter workflow. Use
+`make newsletter-request` or `make newsletter-gen` for new editions.
 
 ## Prompt Phases
 

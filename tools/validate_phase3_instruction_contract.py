@@ -24,7 +24,7 @@ class SurfaceContract:
 
 SURFACES: tuple[SurfaceContract, ...] = (
     SurfaceContract(
-        relative_path=".github/agents/customer_newsletter.agent.md",
+        relative_path="legacy/agents/customer_newsletter.agent.md",
         required=(
             ContractRule("working set artifact listed", r"`phase3_working_set`"),
             ContractRule(
@@ -65,7 +65,7 @@ SURFACES: tuple[SurfaceContract, ...] = (
         ),
     ),
     SurfaceContract(
-        relative_path=".github/prompts/phase_3_content_curation.prompt.md",
+        relative_path="legacy/prompts/phase_3_content_curation.prompt.md",
         required=(
             ContractRule(
                 "working set path called out",
@@ -117,23 +117,7 @@ SURFACES: tuple[SurfaceContract, ...] = (
             ),
         ),
     ),
-    SurfaceContract(
-        relative_path="tools/run_newsletter_orchestrated.sh",
-        required=(
-            ContractRule(
-                "orchestrator missing-data gate",
-                r"Only if \$phase3_working_set contains \[MISSING_DATA\]",
-            ),
-            ContractRule(
-                "orchestrator receipts working set before curation",
-                r"Record receipt phase3_working_set immediately after",
-            ),
-            ContractRule(
-                "orchestrator edits curated file in place",
-                r"Edit \$phase3_curated in place until all TODO markers are removed",
-            ),
-        ),
-    ),
+
 )
 
 

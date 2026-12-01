@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import sys
 import argparse
 import hashlib
 import json
@@ -372,282 +373,8 @@ def backup_and_remove(path: Path, backup_root: Path) -> None:
 
 
 def run_phase3_curation(args: argparse.Namespace, manifest: dict[str, Any]) -> int:
-    target_repo = Path(args.target_repo).expanduser().resolve()
-    if args.phase_timeout_seconds > 900:
-        die("phase3-curation timeout must be <= 900 seconds")
-    env = os.environ.copy()
-    env["COPILOT_BIN"] = resolve_copilot_bin(env)
-    if not Path(env["COPILOT_BIN"]).exists():
-        die(f"copilot CLI not found: {env['COPILOT_BIN']}")
-    if not args.skip_materialize:
-        materialize_surface(manifest, args.surface_id, str(target_repo))
-    start = str(manifest["start"])
-    end = str(manifest["end"])
-    mode = str(manifest.get("mode") or "")
-    env["MODEL"] = args.model
-    if args.benchmark_mode:
-        env["BENCHMARK_MODE"] = args.benchmark_mode
-
-    run_id = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
-    run_dir = Path(args.run_dir_override).expanduser() if args.run_dir_override else target_repo / "runs" / "phase3-experiments" / f"{run_id}_{start}_to_{end}"
-    if not run_dir.is_absolute():
-        run_dir = target_repo / run_dir
-    run_dir = run_dir.resolve()
-    prompt_dir = run_dir / "prompts"
-    log_dir = run_dir / "logs"
-    session_dir = run_dir / "session"
-    prompt_dir.mkdir(parents=True, exist_ok=True)
-    log_dir.mkdir(parents=True, exist_ok=True)
-    session_dir.mkdir(parents=True, exist_ok=True)
-    log_file = log_dir / "phase3_curation.log"
-    refresh_phase_experiment_provenance(target_repo, start, end, run_id, args.model, log_file)
-    prune_phase3_and_later_receipts(target_repo, end, log_file)
-
-    working_set = target_repo / "workspace" / f"newsletter_phase3_working_set_{end}.md"
-    curated = target_repo / "workspace" / f"newsletter_phase3_curated_sections_{end}.md"
-    backup_root = run_dir / "backups"
-    backup_and_remove(working_set, backup_root)
-    backup_and_remove(curated, backup_root)
-
-    build_cmd = ["python3", "tools/build_phase3_working_set.py", start, end]
-    init_cmd = ["python3", "tools/init_phase3_curated_sections.py", start, end]
-    validate_cmd = [
-        "python3",
-        "tools/validate_phase3_curated.py",
-        start,
-        end,
-        str(curated.relative_to(target_repo)),
-        "--working-set",
-        str(working_set.relative_to(target_repo)),
-    ]
-    if args.benchmark_mode:
-        build_cmd.extend(["--benchmark-mode", args.benchmark_mode])
-        init_cmd.extend(["--benchmark-mode", args.benchmark_mode])
-        validate_cmd.extend(["--benchmark-mode", args.benchmark_mode])
-
-    build_rc = run_logged(build_cmd, cwd=target_repo, env=env, log_file=log_file)
-    if build_rc != 0:
-        write_phase3_summary(
-            run_dir,
-            run_id,
-            start,
-            end,
-            args.model,
-            build_rc,
-            None,
-            None,
-            None,
-            None,
-            None,
-            None,
-            log_file,
-            copilot_agent_mode=args.copilot_agent_mode,
-            mode=mode,
-        )
-        return build_rc
-
-    receipt_working_rc = run_logged(
-        ["bash", "tools/record_phase_receipt.sh", start, end, "phase3_working_set", str(working_set.relative_to(target_repo))],
-        cwd=target_repo,
-        env=env,
-        log_file=log_file,
-    )
-    if receipt_working_rc != 0:
-        write_phase3_summary(
-            run_dir,
-            run_id,
-            start,
-            end,
-            args.model,
-            build_rc,
-            receipt_working_rc,
-            None,
-            None,
-            None,
-            None,
-            None,
-            log_file,
-            copilot_agent_mode=args.copilot_agent_mode,
-            mode=mode,
-        )
-        return receipt_working_rc
-
-    init_rc = run_logged(init_cmd, cwd=target_repo, env=env, log_file=log_file)
-    if init_rc != 0:
-        write_phase3_summary(
-            run_dir,
-            run_id,
-            start,
-            end,
-            args.model,
-            build_rc,
-            receipt_working_rc,
-            init_rc,
-            None,
-            None,
-            None,
-            None,
-            log_file,
-            copilot_agent_mode=args.copilot_agent_mode,
-            mode=mode,
-        )
-        return init_rc
-
-    prompt_file = prompt_dir / "phase3_curation.prompt.md"
-    base_prompt = f"""@customer_newsletter
-Run only bounded Phase 3 curation for DATE_RANGE {start} to {end}.
-
-Inputs:
-- workspace/newsletter_phase3_working_set_{end}.md
-- workspace/newsletter_phase3_curated_sections_{end}.md
-
-Do not run phases 0-2 or Phase 4. Do not run the product proof wrapper. Do not edit receipts manually.
-Treat the working set as read-only after reading it. Edit only the curated sections artifact unless a source line explicitly contains [MISSING_DATA].
-Read the working set first, then edit the curated sections artifact in place until it has no TODO markers and satisfies the Phase 3 validator.
-Do not run the validator against the scaffold or known-placeholder content as a baseline; an intermediate validator failure is a lane-stop signal.
-Run this validator before stopping:
-{' '.join(validate_cmd)}
-
-Stop after the curated artifact is valid. The wrapper will record the phase3_curated receipt after validation.
-"""
-    policy, policy_path = load_phase3_prompt_policy(args.phase3_prompt_policy, target_repo)
-    policy_append = prompt_policy_text(policy)
-    full_prompt = base_prompt
-    if policy_append:
-        full_prompt += (
-            "\nEvidence-only model-routing request/tool budget policy "
-            f"({policy['policy_id']}):\n{policy_append}\n"
-        )
-    prompt_metadata_path = write_phase3_prompt_metadata(
-        run_dir=run_dir,
-        base_prompt=base_prompt,
-        full_prompt=full_prompt,
-        policy=policy,
-        policy_path=policy_path,
-    )
-    append_log(log_file, f"Phase 3 prompt metadata: {prompt_metadata_path}\n")
-    prompt_file.write_text(full_prompt, encoding="utf-8")
-
-    copilot_log_file = log_dir / "phase3_copilot.log"
-    phase_cmd = [
-        "python3",
-        "tools/run_copilot_phase.py",
-        "--model",
-        args.model,
-        "--copilot-bin",
-        env["COPILOT_BIN"],
-        "--prompt-file",
-        path_for_copilot_phase(prompt_file, target_repo),
-        "--log",
-        path_for_copilot_phase(copilot_log_file, target_repo),
-        "--timeout",
-        str(args.phase_timeout_seconds),
-        "--cwd",
-        str(target_repo),
-        "--phase-id",
-        "phase3_curation",
-        "--session-out",
-        path_for_copilot_phase(session_dir / "events.jsonl", target_repo),
-        "--metrics-out",
-        path_for_copilot_phase(session_dir / "phase-session-metrics.jsonl", target_repo),
-        "--artifact-path",
-        str(curated.relative_to(target_repo)),
-        "--receipt-id",
-        "phase3_curated",
-    ]
-    if args.copilot_agent_mode == "agent-flag":
-        phase_cmd[2:2] = ["--agent", "customer_newsletter"]
-    if env_flag_enabled(env, "PHASE_REQUIRE_SESSION_LOG"):
-        phase_cmd.append("--require-session-log")
-    if env_flag_enabled(env, "PHASE_REQUIRE_DIRECT_TOKEN_FIELDS"):
-        phase_cmd.append("--require-direct-token-fields")
-    phase_rc = run_logged(phase_cmd, cwd=target_repo, env=env, log_file=log_file)
-    if phase_rc != 0:
-        write_phase3_summary(
-            run_dir,
-            run_id,
-            start,
-            end,
-            args.model,
-            build_rc,
-            receipt_working_rc,
-            init_rc,
-            phase_rc,
-            None,
-            None,
-            None,
-            log_file,
-            copilot_agent_mode=args.copilot_agent_mode,
-            mode=mode,
-        )
-        return phase_rc
-
-    signature_scan_rc = run_phase3_signature_scan(target_repo=target_repo, log_paths=[copilot_log_file], env=env, log_file=log_file)
-    if signature_scan_rc != 0:
-        write_phase3_summary(
-            run_dir,
-            run_id,
-            start,
-            end,
-            args.model,
-            build_rc,
-            receipt_working_rc,
-            init_rc,
-            phase_rc,
-            signature_scan_rc,
-            None,
-            None,
-            log_file,
-            copilot_agent_mode=args.copilot_agent_mode,
-            mode=mode,
-        )
-        return signature_scan_rc
-
-    validate_rc = run_logged(validate_cmd, cwd=target_repo, env=env, log_file=log_file)
-    if validate_rc != 0:
-        write_phase3_summary(
-            run_dir,
-            run_id,
-            start,
-            end,
-            args.model,
-            build_rc,
-            receipt_working_rc,
-            init_rc,
-            phase_rc,
-            signature_scan_rc,
-            validate_rc,
-            None,
-            log_file,
-            copilot_agent_mode=args.copilot_agent_mode,
-            mode=mode,
-        )
-        return validate_rc
-
-    receipt_curated_rc = run_logged(
-        ["bash", "tools/record_phase_receipt.sh", start, end, "phase3_curated", str(curated.relative_to(target_repo))],
-        cwd=target_repo,
-        env=env,
-        log_file=log_file,
-    )
-    write_phase3_summary(
-        run_dir,
-        run_id,
-        start,
-        end,
-        args.model,
-        build_rc,
-        receipt_working_rc,
-        init_rc,
-        phase_rc,
-        signature_scan_rc,
-        validate_rc,
-        receipt_curated_rc,
-        log_file,
-        copilot_agent_mode=args.copilot_agent_mode,
-        mode=mode,
-    )
-    return receipt_curated_rc
+    print("This legacy route is retired. Use make newsletter-gen with admitted public sources.", file=sys.stderr)
+    return 69
 
 
 def write_phase3_summary(
@@ -698,40 +425,17 @@ def write_phase3_summary(
 
 def main() -> int:
     args = parse_args()
+    if args.command not in ("inventory", "materialize"):
+        print("Live phase experiments are retired. Use inventory or materialize.", file=sys.stderr)
+        return 69
     manifest = load_manifest(args.manifest)
-
     if args.command == "inventory":
         for surface_id, artifacts in sorted((manifest.get("surfaces") or {}).items()):
             print(f"{surface_id}: {len(artifacts)} artifacts")
-        return 0
-
-    if args.command == "materialize":
-        copied = materialize_surface(manifest, args.surface_id, args.target_repo)
-        for path in copied:
+    else:
+        for path in materialize_surface(manifest, args.surface_id, args.target_repo):
             print(path)
-        return 0
-
-    if args.command == "phase4-fast":
-        materialize_surface(manifest, args.surface_id, args.target_repo)
-        env = os.environ.copy()
-        env["COPILOT_BIN"] = resolve_copilot_bin(env)
-        env["MODEL"] = args.model
-        if args.benchmark_mode:
-            env["BENCHMARK_MODE"] = args.benchmark_mode
-        if args.run_dir_override:
-            env["RUN_DIR_OVERRIDE"] = args.run_dir_override
-        completed = subprocess.run(
-            ["bash", "tools/run_newsletter_phase4_fast.sh", manifest["start"], manifest["end"]],
-            cwd=Path(args.target_repo).expanduser().resolve(),
-            env=env,
-            check=False,
-        )
-        return completed.returncode
-
-    if args.command == "phase3-curation":
-        return run_phase3_curation(args, manifest)
-
-    die(f"Unsupported command: {args.command}")
+    return 0
 
 
 if __name__ == "__main__":

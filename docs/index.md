@@ -1,3 +1,5 @@
+For current drafting and staged review, use the [repository README](https://github.com/briancl2/CustomerNewsletter#draft-a-newsletter-with-codex). The launch commands below document the original workflow.
+
 # CustomerNewsletter
 
 A public, reusable system for drafting enterprise-focused Copilot newsletters.
@@ -37,7 +39,7 @@ The bundle uses rounded aggregate/proxy workflow metrics with explicit non-billi
 
 ## Try It
 
-### VS Code Copilot Chat
+### VS Code Copilot Chat (historical)
 
 1. Open this repo in VS Code.
 2. Open Copilot Chat and select the `customer_newsletter` agent.
@@ -47,22 +49,24 @@ The bundle uses rounded aggregate/proxy workflow metrics with explicit non-billi
 i want you to generate a from-scratch brand new february newsletter using the dates Dec 5 2025 to Feb 13 2026
 ```
 
-### Copilot CLI
+### Copilot CLI (historical)
 
 Headless mode:
 
 ```bash
-copilot --agent customer_newsletter \
-  --model claude-opus-4.7 \
-  --allow-all \
-  --no-ask-user \
-  -p "i want you to generate a from-scratch brand new february newsletter using the dates Dec 5 2025 to Feb 13 2026"
+# Historical command, kept for reference only.
+# copilot --agent customer_newsletter \
+#   --model claude-opus-4.7 \
+#   --allow-all \
+#   --no-ask-user \
+#   -p "i want you to generate a from-scratch brand new february newsletter using the dates Dec 5 2025 to Feb 13 2026"
 ```
 
 Interactive mode:
 
 ```bash
-copilot --agent customer_newsletter --model claude-opus-4.7 -i
+# Historical command, kept for reference only.
+# copilot --agent customer_newsletter --model claude-opus-4.7 -i
 ```
 
 ## Docs

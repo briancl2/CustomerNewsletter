@@ -30,7 +30,7 @@ flowchart LR
 
 ## Interfaces and Artifacts
 
-- Agent entrypoint: `.github/agents/customer_newsletter.agent.md`
+- Current entrypoint: `make newsletter-gen` or `make newsletter-request`
 - Phase skills: `.github/skills/*/SKILL.md`
 - Phase prompts: `.github/prompts/*.prompt.md`
 - Fresh-cycle prep: `tools/prepare_newsletter_cycle.sh`

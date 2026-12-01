@@ -252,12 +252,8 @@ else
 fi
 check "request amplification fails closed" assert_json "$REQUEST_AMP/receipt.json" "'candidate request_count is higher than control' in payload['blockers']"
 
-check "orchestrator uses bounded stdout/no-tools timeout" bash -c \
-  'rg -F -q '\''stdout_phase_timeout_seconds="${PHASE3_STDOUT_NO_TOOLS_TIMEOUT_SECONDS:-900}"'\'' tools/run_newsletter_orchestrated.sh && rg -F -q -- '\''--phase-timeout-seconds "$stdout_phase_timeout_seconds"'\'' tools/run_newsletter_orchestrated.sh'
-check "instrumented metadata records stdout/no-tools timeout" bash -c \
-  "rg -q 'PHASE3_STDOUT_NO_TOOLS_TIMEOUT_SECONDS' tools/run_instrumented_orchestrated_proof.sh && rg -q 'phase3_stdout_no_tools_timeout_seconds' tools/run_instrumented_orchestrated_proof.sh"
-check "full orchestrator preserves full-run marker during stdout/no-tools phase" bash -c \
-  "rg -q -- '--preserve-existing-provenance' tools/run_newsletter_orchestrated.sh"
+check "legacy orchestrators refuse" bash -c \
+  '! bash tools/run_newsletter_orchestrated.sh && ! bash tools/run_instrumented_orchestrated_proof.sh'
 
 echo ""
 echo "=== test_stdout_no_tools_full_private_dry_run_receipt.sh: $PASS pass, $FAIL fail ==="

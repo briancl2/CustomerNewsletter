@@ -16,6 +16,9 @@ concurrency:
 
 jobs:
   build:
+    # Keep the deployed site on software-only releases marked by the maintainer.
+    if: >-
+      ${{ github.event_name != 'push' || !contains(github.event.head_commit.message, 'Pages-Deploy: skip') }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
