@@ -23,7 +23,7 @@ Validate newsletter output against quality standards.
 
 ## Output
 
-- Exit code 0 (pass) or 1 (fail) with detailed report on stdout
+- Exit code zero on success and nonzero on failure, with the validator's report on stdout
 
 ## Automated Checks
 
