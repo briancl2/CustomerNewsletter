@@ -12,10 +12,10 @@ Validate newsletter output against quality standards.
 
 ## Quick Start
 
-1. Run automated validation: `bash .github/skills/newsletter-validation/scripts/validate_newsletter.sh <newsletter_file>`
-2. Review results: exit 0 = pass, exit 1 = fail with details
+1. Run `make validate-newsletter FILE=/path/to/newsletter.md` from the repository root.
+2. Read the validator result. Report failed checks and resolve or justify warnings.
 3. If automated checks pass, perform manual review using the rubric
-4. Fix any issues and re-validate
+4. Re-validate after any authorized edit.
 
 ## Inputs
 
@@ -112,8 +112,6 @@ These are not all deterministic validator failures because wording can be legiti
 
 ## Done When
 
-- [ ] `validate_newsletter.sh` exits with code 0
-- [ ] Manual review completed (tone, relevance, links)
-- [ ] No required sections missing
-- [ ] No forbidden patterns found
-- [ ] Newsletter is ready for distribution
+- [ ] The existing validator passes. Its result covers the forbidden patterns it checks.
+- [ ] The editor confirms required coverage, tone and audience relevance. Verify that the selected sources support material claims and disclose any gaps in the handoff.
+- [ ] The editor has the draft and validation result. Publication and customer sending require separate owner approval.
