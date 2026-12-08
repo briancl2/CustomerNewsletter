@@ -23,7 +23,7 @@ Validate newsletter output against quality standards.
 
 ## Output
 
-- Exit code 0 (pass) or 1 (fail) with detailed report on stdout
+- Exit code zero on success and nonzero on failure, with the validator's report on stdout
 
 ## Automated Checks
 
@@ -113,5 +113,5 @@ These are not all deterministic validator failures because wording can be legiti
 ## Done When
 
 - [ ] The existing validator passes. Its result covers the forbidden patterns it checks.
-- [ ] The editor confirms required coverage, tone and audience relevance. Verify that the selected sources support material claims and disclose any gaps in the handoff.
-- [ ] The editor has the draft and validation result. Publication and customer sending require separate owner approval.
+- [ ] The person validating the draft checks required coverage, tone and audience relevance, verifies source support for material claims, and records any gaps.
+- [ ] The receiving editor gets the draft and validation findings and decides editorial readiness. Publication and customer sending require separate owner approval.
